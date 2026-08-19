@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - PrepAI{% endblock %}
+
+{% block content %}
+<div class="animated">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h1 style="font-size: 2rem; font-weight: 800;">Dashboard</h1>
+            <p style="color: var(--text-secondary); margin-top: 0.2rem;">Track your progress, view past mock evaluations, and check improvement points.</p>
+        </div>
+        <a href="{% url 'select_role' %}" class="btn btn-primary">
+            🚀 Start New Mock Interview
+        </a>
+    </div>
+    <div class="dashboard-grid">
+        <div class="card stat-card">
+            <span class="stat-label">Total Mock Interviews</span>
+            <div class="stat-value" style="margin-top: 0.5rem;">{{ total_interviews }}</div>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.25rem;">Sessions completed</p>
+        </div>
+        
+        <div class="card stat-card">
+            <span class="stat-label">Average Evaluation Score</span>
+            <div class="stat-value" style="margin-top: 0.5rem; color: {% if avg_score >= 80 %}var(--success){% elif avg_score >= 50 %}var(--warning){% else %}var(--danger){% endif %};">
+                {{ avg_score }}<span style="font-size: 1.2rem; font-weight: 600; color: var(--text-secondary);">%</span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.25rem;">Aggregate score rating</p>
+        </div>
+        
+        <div class="card stat-card">
+            <span class="stat-label">Resume Status</span>
+            {% if latest_resume %}
+                <div class="stat-value" style="font-size: 1.6rem; color: var(--success); margin-top: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span>✔</span> Active Resume
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.25rem; word-break: break-all;">
+                    Parsed: {{ latest_resume.uploaded_at|date:"Y-m-d H:i" }}
+                </p>
+            {% else %}
+                <div class="stat-value" style="font-size: 1.6rem; color: var(--danger); margin-top: 0.8rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <span>✖</span> No Resume
+                </div>
+                <a href="{% url 'upload_resume' %}" style="font-size: 0.8rem; color: #818cf8; text-decoration: none; margin-top: 0.25rem; display: inline-block;">Upload PDF to parse skills</a>
+            {% endif %}
+        </div>
+    </div>
+
+   
+    {% if total_interviews > 0 %}
+    <div class="dashboard-grid">
+        <div class="card chart-card">
+            <h3 style="font-size: 1.1rem; margin-bottom: 1.25rem; color: var(--text-secondary);">Score Timeline Progress</h3>
+            <div style="position: relative; height: 300px; width: 100%;">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="card chart-card">
+            <h3 style="font-size: 1.1rem; margin-bottom: 1.25rem; color: var(--text-secondary);">Performance by Category</h3>
+            <div style="position: relative; height: 300px; width: 100%;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+   
+    <div class="dashboard-grid">
+        
+    
+        <div class="card" style="grid-column: span 5; height: fit-content;">
+            <div class="card-header">
+                <h3 style="font-size: 1.15rem;">💡 AI Skill Improvement Tips</h3>
+                <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.1rem;">Personalized improvement steps generated from your profile.</p>
+            </div>
+            
+            <ul style="padding-left: 1.25rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.95rem; line-height: 1.5;">
+                {% for tip in suggestions %}
+                    <li>{{ tip }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+    
+        <div class="card list-card" style="grid-column: span 7;">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                <div>
+                    <h3 style="font-size: 1.15rem;">📋 Recent Mock Interviews</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.1rem;">Review details of your completed prep sessions.</p>
+                </div>
+            </div>
+            
+            {% if completed_interviews %}
+            <div style="overflow-x: auto; width: 100%;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--card-border); color: var(--text-muted); font-weight: 600;">
+                            <th style="padding: 0.75rem 0.5rem;">Job Role</th>
+                            <th style="padding: 0.75rem 0.5rem;">Category</th>
+                            <th style="padding: 0.75rem 0.5rem;">Score</th>
+                            <th style="padding: 0.75rem 0.5rem;">Completed</th>
+                            <th style="padding: 0.75rem 0.5rem; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for intv in completed_interviews %}
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.03); color: var(--text-secondary);">
+                            <td style="padding: 0.9rem 0.5rem; font-weight: 600; color: var(--text-primary);">{{ intv.job_role.title }}</td>
+                            <td style="padding: 0.9rem 0.5rem;">{{ intv.get_mode_display }}</td>
+                            <td style="padding: 0.9rem 0.5rem;">
+                                <span class="score-badge {% if intv.evaluation.overall_score >= 80 %}score-badge-high{% elif intv.evaluation.overall_score >= 50 %}score-badge-med{% else %}score-badge-low{% endif %}">
+                                    {{ intv.evaluation.overall_score }}/100
+                                </span>
+                            </td>
+                            <td style="padding: 0.9rem 0.5rem; font-size: 0.8rem;">{{ intv.completed_at|date:"Y-m-d H:i" }}</td>
+                            <td style="padding: 0.9rem 0.5rem; text-align: right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <a href="{% url 'interview_report' intv.id %}" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">View Feedback</a>
+                                <a href="{% url 'export_pdf' intv.id %}" class="btn btn-primary btn-sm" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; background: var(--primary-gradient);">PDF</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 3rem 1.5rem; color: var(--text-secondary);">
+                <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🚀</span>
+                <strong>No Mock Interviews taken yet.</strong>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem; margin-bottom: 1.25rem;">Generate your first session to view performance metrics.</p>
+                <a href="{% url 'select_role' %}" class="btn btn-primary btn-sm">Start Mock Interview</a>
+            </div>
+            {% endif %}
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if total_interviews > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Read chart data variables injected by Django views
+    const labels = {{ chart_labels|safe }};
+    const scores = {{ chart_scores|safe }};
+    
+    const catAverages = {
+        technical: {{ cat_averages.technical }},
+        hr: {{ cat_averages.hr }},
+        aptitude: {{ cat_averages.aptitude }}
+    };
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#9ca3af' : '#475569';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+
+   
+    const ctxTimeline = document.getElementById('timelineChart').getContext('2d');
+    new Chart(ctxTimeline, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Overall Score (%)',
+                data: scores,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.15)',
+                borderWidth: 3,
+                tension: 0.35,
+                fill: true,
+                pointBackgroundColor: '#a855f7',
+                pointBorderColor: '#fff',
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100,
+                    ticks: { color: textColor },
+                    grid: { color: gridColor }
+                },
+                x: {
+                    ticks: { color: textColor, maxRotation: 45, minRotation: 45 },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // 2. Category averages Chart
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctxCategory, {
+        type: 'bar',
+        data: {
+            labels: ['Technical', 'HR / Behavioral', 'Aptitude / Logic'],
+            datasets: [{
+                data: [catAverages.technical, catAverages.hr, catAverages.aptitude],
+                backgroundColor: [
+                    'rgba(99, 102, 241, 0.7)',
+                    'rgba(168, 85, 247, 0.7)',
+                    'rgba(244, 63, 94, 0.7)'
+                ],
+                borderColor: [
+                    '#6366f1',
+                    '#a855f7',
+                    '#f43f5e'
+                ],
+                borderWidth: 1.5,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100,
+                    ticks: { color: textColor },
+                    grid: { color: gridColor }
+                },
+                x: {
+                    ticks: { color: textColor },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

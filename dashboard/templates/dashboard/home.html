@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}PrepAI - AI Interview Preparation Platform{% endblock %}
+
+{% block content %}
+<div class="hero-section animated">
+    <h1 class="hero-title">Ace Your Next Tech Interview with AI</h1>
+    <p class="hero-subtitle">Upload your resume, select a job role, and practice real-world coding, HR, and aptitude mock sessions. Get detailed feedback and scoring instantly.</p>
+    
+    <div style="display: flex; gap: 1rem; justify-content: center; margin-bottom: 3rem;">
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Get Started Free</a>
+        <a href="{% url 'login' %}" class="btn btn-secondary btn-lg">Login to Account</a>
+    </div>
+</div>
+
+<div class="features-grid animated" style="animation-delay: 0.2s;">
+    <div class="card feature-card">
+        <div class="feature-icon">📁</div>
+        <h3>Resume Upload & Parse</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.95rem;">
+            Upload your resume in PDF format. Our system parses candidate text and extracts key skills, technologies, and experience parameters.
+        </p>
+    </div>
+    
+    <div class="card feature-card">
+        <div class="feature-icon">🤖</div>
+        <h3>Custom AI Interview</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.95rem;">
+            Select roles like Python Developer or AI/ML Engineer. Gemini AI customizes questions matching your skills in Technical, HR, and Aptitude modes.
+        </p>
+    </div>
+    
+    <div class="card feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>AI Scoring & Analytics</h3>
+        <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.95rem;">
+            Receive comprehensive score ratings from 0 to 100, lists of specific strengths and weaknesses, suggestions, and question-level breakdowns.
+        </p>
+    </div>
+</div>
+{% endblock %}

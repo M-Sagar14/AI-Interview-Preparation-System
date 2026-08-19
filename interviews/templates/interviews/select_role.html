@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Start Interview - PrepAI{% endblock %}
+
+{% block content %}
+<div class="animated" style="max-width: 850px; margin: 0 auto;">
+    
+    {% if not has_resume %}
+    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); padding: 1.25rem; border-radius: 0.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h4 style="color: var(--danger); margin-bottom: 0.2rem;">📁 No Resume Uploaded Yet</h4>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.4;">
+                To generate personalized questions matching your experience, we highly recommend uploading your resume first. Proceeding now will use a standard generic candidate profile.
+            </p>
+        </div>
+        <a href="{% url 'upload_resume' %}" class="btn btn-secondary btn-sm" style="flex-shrink: 0; margin-left: 1rem;">Upload Resume</a>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">🤖 Start New AI Mock Interview</h2>
+            <p style="color: var(--text-secondary); margin-top: 0.25rem;">Choose a target job role and select an interview category to begin.</p>
+        </div>
+        
+        <form method="POST" id="start-interview-form">
+            {% csrf_token %}
+            
+            <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: var(--text-secondary);">1. Select Target Job Role</h3>
+            <div class="role-grid">
+                {% for role in roles %}
+                <label class="role-option">
+                    <input type="radio" name="role_id" value="{{ role.id }}" {% if forloop.first %}checked{% endif %}>
+                    <div class="role-card-inner">
+                        <h4 style="margin-bottom: 0.4rem; color: var(--text-primary);">{{ role.title }}</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 0.8rem;">{{ role.description }}</p>
+                        <div style="font-size: 0.75rem; color: #818cf8; font-weight: 500;">
+                            Skills: {{ role.key_skills }}
+                        </div>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+            
+            <h3 style="font-size: 1.1rem; margin-bottom: 1rem; color: var(--text-secondary); margin-top: 2rem;">2. Select Interview Category</h3>
+            <div class="mode-grid">
+                <label class="mode-option">
+                    <input type="radio" name="mode" value="technical" checked>
+                    <div class="mode-card-inner">
+                        <span style="font-size: 1.5rem; display: block; margin-bottom: 0.25rem;">💻</span>
+                        <span style="font-weight: 600; font-size: 0.95rem;">Technical</span>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.2rem;">Coding, system architecture & framework concepts</p>
+                    </div>
+                </label>
+                
+                <label class="mode-option">
+                    <input type="radio" name="mode" value="hr">
+                    <div class="mode-card-inner">
+                        <span style="font-size: 1.5rem; display: block; margin-bottom: 0.25rem;">🤝</span>
+                        <span style="font-weight: 600; font-size: 0.95rem;">HR / Behavioral</span>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.2rem;">Culture fit, situational behavior & experience questions</p>
+                    </div>
+                </label>
+                
+                <label class="mode-option">
+                    <input type="radio" name="mode" value="aptitude">
+                    <div class="mode-card-inner">
+                        <span style="font-size: 1.5rem; display: block; margin-bottom: 0.25rem;">🧠</span>
+                        <span style="font-weight: 600; font-size: 0.95rem;">Aptitude / Logic</span>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.2rem;">Logical puzzles, algorithmic thinking & quantitative tasks</p>
+                    </div>
+                </label>
+            </div>
+            
+            <div style="display: flex; justify-content: flex-end; margin-top: 2.5rem; gap: 1rem; border-top: 1px solid var(--card-border); padding-top: 1.5rem;">
+                <a href="{% url 'dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+                <button type="submit" class="btn btn-primary btn-lg">Generate Mock Interview Session</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('start-interview-form');
+    form.addEventListener('submit', () => {
+        showLoadingOverlay("Gemini AI is analyzing your profile and generating personalized interview questions...");
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}Interview Evaluation Report - PrepAI{% endblock %}
+
+{% block content %}
+<div class="animated" style="max-width: 900px; margin: 0 auto;">
+    
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.6rem; font-weight: 700;">Interview Feedback Report</h2>
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="{% url 'export_pdf' interview.id %}" class="btn btn-primary">
+                📥 Export PDF Report
+            </a>
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                Dashboard
+            </a>
+        </div>
+    </div>
+    
+    <div class="dashboard-grid">
+        
+        
+        <div class="card stat-card" style="grid-column: span 4; display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <span style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">Overall Rating</span>
+            
+            <div class="score-circle-container">
+                <div class="score-circle" style="border-color: {% if evaluation.overall_score >= 80 %}var(--success){% elif evaluation.overall_score >= 50 %}var(--warning){% else %}var(--danger){% endif %};">
+                    <span class="score-circle-value">{{ evaluation.overall_score }}</span>
+                    <span class="score-circle-max">/ 100</span>
+                </div>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; width: 100%; text-align: left; font-size: 0.85rem; color: var(--text-secondary); border-top: 1px solid var(--card-border); padding-top: 1rem;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Job Role:</span>
+                    <strong style="color: var(--text-primary);">{{ interview.job_role.title }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Category:</span>
+                    <strong style="color: var(--text-primary);">{{ interview.get_mode_display }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Duration:</span>
+                    <strong style="color: var(--text-primary);">{{ duration_str }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Completed:</span>
+                    <strong style="color: var(--text-primary);">{{ interview.completed_at|date:"Y-m-d H:i" }}</strong>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" style="grid-column: span 8; margin-bottom: 2rem;">
+            <div class="card-header" style="margin-bottom: 1.25rem;">
+                <h3 style="font-size: 1.2rem;">AI Performance Evaluation</h3>
+            </div>
+            
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <div>
+                    <h4 style="color: var(--success); font-size: 0.95rem; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <span>✔</span> Key Strengths
+                    </h4>
+                    <div style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; white-space: pre-line;">{{ evaluation.strengths }}</div>
+                </div>
+                
+                <div>
+                    <h4 style="color: var(--danger); font-size: 0.95rem; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <span>⚠</span> Areas for Improvement
+                    </h4>
+                    <div style="color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; white-space: pre-line;">{{ evaluation.weaknesses }}</div>
+                </div>
+                
+                <div style="background: rgba(99, 102, 241, 0.05); border: 1px solid rgba(99, 102, 241, 0.15); padding: 1rem; border-radius: 0.5rem;">
+                    <h4 style="color: #818cf8; font-size: 0.95rem; margin-bottom: 0.4rem;">💡 Actionable Suggestions</h4>
+                    <div style="color: var(--text-primary); font-size: 0.95rem; line-height: 1.5; white-space: pre-line;">{{ evaluation.suggestions }}</div>
+                </div>
+            </div>
+        </div>
+        
+        
+        <div class="list-card card">
+            <div class="card-header" style="margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.2rem;">Question-by-Question Breakdown</h3>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.1rem;">Click on any question to review your answer and specific AI feedback.</p>
+            </div>
+            
+            <div class="accordion-container">
+                {% for q in questions %}
+                <div class="accordion-item {% if forloop.first %}open{% endif %}">
+                    <div class="accordion-header">
+                        <span style="font-weight: 500; font-size: 0.95rem; text-align: left; padding-right: 1rem;">
+                            {{ forloop.counter }}. {{ q.question_text|truncatechars:80 }}
+                        </span>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <span class="score-badge {% if q.answer.evaluation_score >= 80 %}score-badge-high{% elif q.answer.evaluation_score >= 50 %}score-badge-med{% else %}score-badge-low{% endif %}">
+                                Score: {{ q.answer.evaluation_score|default:0 }}/100
+                            </span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">▼</span>
+                        </div>
+                    </div>
+                    <div class="accordion-body">
+                      
+                        <div style="margin-bottom: 1.25rem;">
+                            <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Question:</h4>
+                            <p style="font-size: 1.05rem; color: var(--text-primary); line-height: 1.5; font-weight: 600;">{{ q.question_text }}</p>
+                        </div>
+                        
+                        
+                        <div style="margin-bottom: 1.25rem; background: rgba(0, 0, 0, 0.15); border-left: 3px solid var(--text-muted); padding: 0.75rem 1.25rem; border-radius: 0.375rem;">
+                            <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Your Response:</h4>
+                            <p style="font-size: 0.95rem; color: var(--text-primary); white-space: pre-wrap; line-height: 1.5; font-style: italic;">{{ q.answer.answer_text|default:"[No answer was provided]" }}</p>
+                        </div>
+                        
+                       
+                        <div style="margin-bottom: 1.25rem;">
+                            <h4 style="font-size: 0.85rem; color: #818cf8; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Candidate Evaluation:</h4>
+                            <p style="font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; white-space: pre-wrap;">{{ q.answer.candidate_evaluation|default:q.answer.evaluation_feedback|default:"No evaluation details available." }}</p>
+                        </div>
+                        
+                       
+                        {% if q.answer.correct_answer %}
+                        <div style="margin-bottom: 1.25rem; background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.15); padding: 1rem 1.25rem; border-radius: 0.5rem;">
+                            <h4 class="heading-correct-answer">
+                                <span>✔</span> Correct Answer
+                            </h4>
+                            <p style="font-size: 0.95rem; color: var(--text-primary); line-height: 1.5; white-space: pre-wrap;">{{ q.answer.correct_answer }}</p>
+                        </div>
+                        {% endif %}
+
+                       
+                        {% if q.answer.explanation %}
+                        <div style="margin-bottom: 1.25rem;">
+                            <h4 class="heading-explanation">
+                                <span>🧠</span> Explanation & Steps
+                            </h4>
+                            <p style="font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; white-space: pre-wrap;">{{ q.answer.explanation }}</p>
+                        </div>
+                        {% endif %}
+                        
+                      
+                        {% if q.answer.improvement_suggestion %}
+                        <div style="background: rgba(245, 158, 11, 0.04); border: 1px solid rgba(245, 158, 11, 0.15); padding: 1rem 1.25rem; border-radius: 0.5rem;">
+                            <h4 class="heading-suggestion">
+                                <span>💡</span> Improvement Suggestion
+                            </h4>
+                            <p style="font-size: 0.95rem; color: var(--text-primary); line-height: 1.5; white-space: pre-wrap;">{{ q.answer.improvement_suggestion }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

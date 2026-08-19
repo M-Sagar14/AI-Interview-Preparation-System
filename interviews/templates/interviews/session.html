@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Interview Session - PrepAI{% endblock %}
+
+{% block content %}
+<div class="animated">
+    <div class="session-layout">
+        
+        <div>
+            <div class="card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                    <div>
+                        <h2 style="font-size: 1.4rem;">Mock Interview in Progress</h2>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.1rem;">
+                            {{ interview.job_role.title }} &bull; {{ interview.get_mode_display }}
+                        </p>
+                    </div>
+                    <span style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.2); color: #818cf8; padding: 0.3rem 0.75rem; border-radius: 2rem; font-size: 0.8rem; font-weight: 600;">
+                        5 Questions
+                    </span>
+                </div>
+                
+                
+                <div class="progress-container">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                        <span>Mock Session Completion</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                    </div>
+                </div>
+                
+             
+                <div class="question-nav" id="q-nav">
+                    {% for q in questions %}
+                        <button type="button" class="q-nav-btn {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}">
+                            {{ forloop.counter }}
+                        </button>
+                    {% endfor %}
+                </div>
+                
+                <form method="POST" id="interview-form">
+                    {% csrf_token %}
+                    
+                    {% for q in questions %}
+                    <div class="question-card-outer {% if forloop.first %}active{% endif %}" id="q-card-{{ forloop.counter0 }}">
+                        <div style="background: rgba(255,255,255,0.02); border-left: 3px solid #6366f1; padding: 1rem 1.25rem; border-radius: 0.375rem; margin-bottom: 1.5rem;">
+                            <span style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.05em;">Question {{ forloop.counter }}</span>
+                            <h3 style="font-size: 1.2rem; font-weight: 600; margin-top: 0.2rem; line-height: 1.5;">{{ q.question_text }}</h3>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="answer_q{{ q.id }}" class="form-label">Your Response</label>
+                            <textarea id="answer_q{{ q.id }}" name="answer_q{{ q.id }}" class="form-control q-textarea" rows="8" placeholder="Type your detailed answer here... (Tip: Provide concrete technical examples or project-based applications to score higher)" data-index="{{ forloop.counter0 }}"></textarea>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; margin-top: 1.5rem; border-top: 1px solid var(--card-border); padding-top: 1.25rem;">
+                            <button type="button" class="btn btn-secondary prev-btn" data-index="{{ forloop.counter0 }}" {% if forloop.first %}disabled{% endif %}>
+                                &larr; Previous Question
+                            </button>
+                            
+                            {% if forloop.last %}
+                                <button type="button" class="btn btn-primary submit-trigger-btn">
+                                    Finish & Submit Interview
+                                </button>
+                            {% else %}
+                                <button type="button" class="btn btn-secondary next-btn" data-index="{{ forloop.counter0 }}">
+                                    Next Question &rarr;
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </form>
+            </div>
+        </div>
+        
+        
+        <div style="position: sticky; top: 6rem; height: fit-content;">
+            <div class="card timer-box" id="timer-card">
+                <span style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); display: block; margin-bottom: 0.5rem;">Remaining Time</span>
+                <div class="timer-value" id="timer-display">10:00</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.4;">
+                    Do not close or refresh this tab. Interview will auto-submit when the timer expires.
+                </div>
+            </div>
+            
+            <div class="card" style="padding: 1.5rem;">
+                <h4 style="font-size: 1rem; margin-bottom: 0.75rem;">Interview Status</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.9rem; color: var(--text-secondary);">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Target Role:</span>
+                        <strong style="color: var(--text-primary);">{{ interview.job_role.title }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Category:</span>
+                        <strong style="color: var(--text-primary);">{{ interview.get_mode_display }}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Progress:</span>
+                        <span id="progress-text"><strong style="color: var(--primary-color);">0 / 5</strong> Answered</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let currentIdx = 0;
+    const totalQuestions = 5;
+    
+    const navButtons = document.querySelectorAll('.q-nav-btn');
+    const questionCards = document.querySelectorAll('.question-card-outer');
+    const prevButtons = document.querySelectorAll('.prev-btn');
+    const nextButtons = document.querySelectorAll('.next-btn');
+    const textareas = document.querySelectorAll('.q-textarea');
+    const progressText = document.getElementById('progress-text');
+    const form = document.getElementById('interview-form');
+    
+    
+    function showQuestion(index) {
+        questionCards.forEach(c => c.classList.remove('active'));
+        navButtons.forEach(b => b.classList.remove('active'));
+        
+        document.getElementById(`q-card-${index}`).classList.add('active');
+        document.querySelector(`.q-nav-btn[data-index="${index}"]`).classList.add('active');
+        currentIdx = index;
+    }
+    
+    navButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-index'));
+            showQuestion(idx);
+        });
+    });
+    
+    nextButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (currentIdx < totalQuestions - 1) {
+                showQuestion(currentIdx + 1);
+            }
+        });
+    });
+    
+    prevButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (currentIdx > 0) {
+                showQuestion(currentIdx - 1);
+            }
+        });
+    });
+
+    
+    function updateProgress() {
+        let answeredCount = 0;
+        textareas.forEach(textarea => {
+            const val = textarea.value.trim();
+            const idx = textarea.getAttribute('data-index');
+            const navBtn = document.querySelector(`.q-nav-btn[data-index="${idx}"]`);
+            
+            if (val.length > 0) {
+                answeredCount++;
+                navBtn.classList.add('answered');
+            } else {
+                navBtn.classList.remove('answered');
+            }
+        });
+        
+        const percent = Math.round((answeredCount / totalQuestions) * 100);
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const progressPercent = document.getElementById('progress-percent');
+        if (progressBarFill) progressBarFill.style.width = `${percent}%`;
+        if (progressPercent) progressPercent.textContent = `${percent}%`;
+        
+        progressText.innerHTML = `<strong style="color: var(--success);">${answeredCount} / ${totalQuestions}</strong> Answered`;
+    }
+    
+    textareas.forEach(textarea => {
+        textarea.addEventListener('input', updateProgress);
+    });
+
+    
+    let timeLeft = {{ timer_seconds }}; 
+    const timerDisplay = document.getElementById('timer-display');
+    const timerCard = document.getElementById('timer-card');
+    
+    const countdown = setInterval(() => {
+        timeLeft--;
+        
+        
+        const mins = Math.floor(timeLeft / 60);
+        const secs = timeLeft % 60;
+        timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        
+        
+        if (timeLeft <= 60) {
+            timerCard.classList.add('warning');
+        }
+        
+        if (timeLeft <= 0) {
+            clearInterval(countdown);
+            
+            showLoadingOverlay("Time expired! Automatically submitting and evaluating your responses with Gemini AI...");
+            form.submit();
+        }
+    }, 1000);
+
+    
+    const finishButtons = document.querySelectorAll('.submit-trigger-btn');
+    finishButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            
+            let emptyCount = 0;
+            textareas.forEach(t => {
+                if (t.value.trim().length === 0) emptyCount++;
+            });
+            
+            let message = "Are you sure you want to finish and submit the interview?";
+            if (emptyCount > 0) {
+                message = `You have ${emptyCount} unanswered question(s). Are you sure you want to submit anyway?`;
+            }
+            
+            if (confirm(message)) {
+                clearInterval(countdown);
+                showLoadingOverlay("Gemini AI is analyzing your responses and scoring the session. Please do not refresh...");
+                form.submit();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

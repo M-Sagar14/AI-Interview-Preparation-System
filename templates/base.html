@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI Interview Prep System{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+    <script>
+        
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark-mode');
+            } else {
+                document.documentElement.classList.remove('dark-mode');
+            }
+        })();
+    </script>
+</head>
+<body>
+    <script>
+       
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.remove('dark-mode');
+        } else {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    
+    <div class="alerts-container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <span>{{ message }}</span>
+                    <button class="alert-close">&times;</button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <nav class="navbar">
+        <a href="{% url 'home' %}" class="nav-brand">
+            <div class="brand-logo">AI</div>
+            <span class="brand-text">PrepAI</span>
+        </a>
+        
+        <ul class="nav-links">
+            {% if user.is_authenticated %}
+                <li><a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
+                <li><a href="{% url 'upload_resume' %}" class="nav-link {% if request.resolver_match.url_name == 'upload_resume' %}active{% endif %}">Upload Resume</a></li>
+                <li><a href="{% url 'select_role' %}" class="nav-link {% if request.resolver_match.url_name == 'select_role' %}active{% endif %}">Start Mock Interview</a></li>
+            {% else %}
+                <li><a href="{% url 'home' %}" class="nav-link">Home</a></li>
+            {% endif %}
+        </ul>
+        
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-toggle" title="Toggle Light/Dark Theme">☀️</button>
+            
+            {% if user.is_authenticated %}
+                <div class="user-menu-container">
+                    <div class="user-badge" id="user-menu-btn">
+                        <div class="user-avatar">{{ user.username|slice:":1"|upper }}</div>
+                        <span>{{ user.username }} <small style="font-size: 0.7rem; opacity: 0.8; vertical-align: middle; margin-left: 0.2rem;">▼</small></span>
+                    </div>
+                    <div class="user-dropdown" id="user-dropdown">
+                        <a href="{% url 'profile' %}">👤 Profile</a>
+                        <a href="{% url 'password_change' %}">🔑 Change Password</a>
+                        <hr style="border: 0; border-top: 1px solid var(--card-border); margin: 0.5rem 0;">
+                        <a href="{% url 'logout' %}" style="color: var(--danger);">🚪 Logout</a>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Login</a>
+                <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Sign Up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    
+    <main class="container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    
+    <footer class="footer">
+        <p>&copy; 2026 PrepAI System. Empowering developers to ace interviews. Built with Gemini API & Django.</p>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
